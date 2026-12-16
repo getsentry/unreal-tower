@@ -7,6 +7,7 @@
 #include "SentryTowerEnemyBase.generated.h"
 
 class UWidgetComponent;
+class UParticleSystem;
 class UFloatingPawnMovement;
 class USoundBase;
 class USentryTowerEnemyHealthbar;

@@ -3,6 +3,7 @@
 #include "SentryTowerEnemyBase.h"
 
 #include "AIController.h"
+#include "CascadeFunctionLibrary.h"
 #include "Components/SphereComponent.h"
 #include "Components/WidgetComponent.h"
 #include "GameFramework/FloatingPawnMovement.h"
@@ -51,7 +52,7 @@ float ASentryTowerEnemyBase::TakeDamage(float Damage, const FDamageEvent& Damage
 	if (Health <= 0.0f)
 	{
 		OnEnemyDies.Broadcast(ExpBonus);
-		UGameplayStatics::SpawnEmitterAtLocation(this, ParticleEffect, GetActorLocation());
+		UCascadeFunctionLibrary::SpawnEmitterAtLocation(this, ParticleEffect, GetActorLocation());
 		UGameplayStatics::PlaySound2D(GetWorld(), ExplosionSound);
 		Destroy();
 	}
@@ -81,7 +82,7 @@ void ASentryTowerEnemyBase::OnBeginOverlap(UPrimitiveComponent* OverlappedCompon
 	}
 
 	UGameplayStatics::ApplyDamage(Target, EnemyDamage, GetController(), this, nullptr);
-	UGameplayStatics::SpawnEmitterAtLocation(this, ParticleEffect, GetActorLocation());
+	UCascadeFunctionLibrary::SpawnEmitterAtLocation(this, ParticleEffect, GetActorLocation());
 	UGameplayStatics::PlaySound2D(GetWorld(), ExplosionSound);
 	Destroy();
 }

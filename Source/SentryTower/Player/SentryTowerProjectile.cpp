@@ -4,6 +4,7 @@
 
 #include "SentryTowerPawn.h"
 #include "SentryTowerPlayerController.h"
+#include "CascadeFunctionLibrary.h"
 #include "Components/SphereComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "SentryTower/Enemy/SentryTowerEnemyBase.h"
@@ -67,7 +68,7 @@ void ASentryTowerProjectile::OnBeginOverlap(UPrimitiveComponent* OverlappedCompo
 		}
 	}
 
-	UGameplayStatics::SpawnEmitterAtLocation(this, ParticleEffect, GetActorLocation());
+	UCascadeFunctionLibrary::SpawnEmitterAtLocation(this, ParticleEffect, GetActorLocation());
 
 	Destroy();
 }

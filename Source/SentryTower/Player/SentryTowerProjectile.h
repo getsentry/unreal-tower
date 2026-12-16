@@ -7,6 +7,7 @@
 #include "SentryTowerProjectile.generated.h"
 
 class USphereComponent;
+class UParticleSystem;
 
 UCLASS()
 class SENTRYTOWER_API ASentryTowerProjectile : public AActor
