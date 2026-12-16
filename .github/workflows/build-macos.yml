@@ -5,7 +5,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  UE_VERSION: 5.8
+  UE_VERSION: 5.9
 
 jobs:
   build:

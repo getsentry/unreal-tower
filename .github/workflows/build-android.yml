@@ -5,7 +5,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  UE_VERSION: 5.8
+  UE_VERSION: 5.9
 
 jobs:
   build:
@@ -76,6 +76,8 @@ jobs:
 
       # Chown some paths to the GH user to make UE5 work properly. We can't just chown the whole UnrealEngine or
       # docker would implicitly have to copy it to the container and we would run out of space on the GH runner.
+      # The engine Intermediate/Build line was added for UE 5.9 to match sentry-unreal CI; not yet confirmed
+      # that the demo build needs it. It chowns directories only, so no files are copied into the container layer.
       - name: Chown Docker container paths
         run: |
           uid=$(id -u) # the GH action user ID
@@ -89,6 +91,7 @@ jobs:
             mkdir -p /home/ue4/UnrealEngine/Engine/Source/Epic/UnrealEngine && chown -R $uid /home/ue4/UnrealEngine/Engine/Source/Epic ;
             mkdir -p /home/ue4/UnrealEngine/Engine/Intermediate/Build/BuildCookRun && chown -R $uid /home/ue4/UnrealEngine/Engine/Intermediate/Build/BuildCookRun ;
             mkdir -p /home/ue4/UnrealEngine/Engine/Intermediate/Build/Android/a/UnrealGame/Development/BuildSettings/Gen && chown -R $uid /home/ue4/UnrealEngine/Engine/Intermediate/Build/Android/a/UnrealGame/Development/BuildSettings/Gen ;
+            mkdir -p /home/ue4/UnrealEngine/Engine/Intermediate/Build/Android && find /home/ue4/UnrealEngine/Engine/Intermediate/Build/Android -type d -exec chown $uid {} + ;
             mkdir -p /home/ue4/.config/Epic/UnrealEngine && chown -R $uid /home/ue4/.config ;
             mkdir -p /tmp/uba_shm_locks && chown -R $uid /tmp/uba_shm_locks ;
             mkdir -p /home/ue4/UnrealEngine/UnrealTrace && chown -R $uid /home/ue4/UnrealEngine/UnrealTrace ;
@@ -114,7 +117,9 @@ jobs:
         run: docker exec unreal chmod -R +x /workspace/checkout
 
       - name: Set execute permission for Python3
-        run: docker exec --user root unreal chmod +x /home/ue4/UnrealEngine/Engine/Binaries/ThirdParty/Python3/Linux/bin/python3
+        # UE 5.9 moved the bundled Python into a versioned folder (Python3/<version>/Linux),
+        # so match any layout instead of hardcoding the path.
+        run: docker exec --user root unreal find /home/ue4/UnrealEngine/Engine/Binaries/ThirdParty/Python3 -path "*/Linux/bin/python3*" -type f -exec chmod +x {} +
 
       - name: Build game
         # Development + -distribution: the release gradle variant uploads debug
