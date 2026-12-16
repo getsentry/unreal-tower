@@ -64,8 +64,9 @@ jobs:
 
       # Chown some paths to the GH user to make UE5 work properly. We can't just chown the whole UnrealEngine or
       # docker would implicitly have to copy it to the container and we would run out of space on the GH runner.
-      # The engine Intermediate/Build line was added for UE 5.9 to match sentry-unreal CI; not yet confirmed
-      # that the demo build needs it. It chowns directories only, so no files are copied into the container layer.
+      # UE 5.9: UBT creates new directories under the engine's Intermediate/Build (e.g. Android/a+x), because a Game
+      # target with a shared build environment keeps engine module intermediates there. Directories only are chowned,
+      # so no engine files are copied into the container layer.
       - name: Chown Docker container paths
         run: |
           uid=$(id -u) # the GH action user ID
