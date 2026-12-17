@@ -5,7 +5,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  UE_VERSION: 5.8
+  UE_VERSION: 5.9
 
 jobs:
   build:
@@ -13,6 +13,17 @@ jobs:
     runs-on: windows-2022
 
     steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          path: checkout
+          submodules: recursive
+
+      - name: Free up disk space
+        # The UE 5.9 image (~70 GB) does not fit on the runner's disk as it is. The build runs inside
+        # the container, so the toolchains and SDKs preinstalled on the host are not needed.
+        shell: pwsh
+        run: ./checkout/.github/scripts/clean-storage-win.ps1
+
       - name: Log in to GitHub package registry
         uses: docker/login-action@b45d80f862d83dbcd57f89517bcf500b2ab88fb2
         with:
@@ -32,16 +43,13 @@ jobs:
             --env SENTRY_AUTH_TOKEN="${{ secrets.SENTRY_AUTH_TOKEN }}" `
             ghcr.io/getsentry/unreal-docker:${{ env.UE_VERSION }}
 
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
-        with:
-          path: checkout
-          submodules: recursive
-
       - name: Set up Sentry SDK
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./checkout/scripts/setup-sentry-sdk.ps1
+        # TEMP: plugin sources from sentry-unreal main for the UE 5.9 post-build fix (#1772).
+        # Revert before merging, once the pin includes that release.
+        run: ./checkout/scripts/setup-sentry-sdk.ps1 -Ref main
 
       - name: Build game
         run: |

@@ -10,6 +10,9 @@ public class SentryTower : ModuleRules
 	
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "AIModule", "EnhancedInput", "UMG", "Sentry", "HTTP", "Json", "JsonUtilities" });
 
+		// Cascade particle systems live in the Cascade plugin since UE 5.9
+		PrivateDependencyModuleNames.Add("CascadeRuntime");
+
 		if (Target.Platform == UnrealTargetPlatform.Win64)
 		{
 			PrivateDependencyModuleNames.AddRange(new string[] { "SentryShaders" });

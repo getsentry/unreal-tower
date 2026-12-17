@@ -5,7 +5,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  UE_VERSION: 5.8
+  UE_VERSION: 5.9
 
 jobs:
   build:
@@ -26,7 +26,9 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: ./checkout/scripts/setup-sentry-sdk.ps1
+        # TEMP: plugin sources from sentry-unreal main for the UE 5.9 post-build fix (#1772).
+        # Revert before merging, once the pin includes that release.
+        run: ./checkout/scripts/setup-sentry-sdk.ps1 -Ref main
 
       - name: Move Docker data root to /mnt
         # The UE docker image is too large for the runner's root disk; the Azure
@@ -76,6 +78,9 @@ jobs:
 
       # Chown some paths to the GH user to make UE5 work properly. We can't just chown the whole UnrealEngine or
       # docker would implicitly have to copy it to the container and we would run out of space on the GH runner.
+      # UE 5.9: UBT creates new directories under the engine's Intermediate/Build (e.g. Android/a+x), because a Game
+      # target with a shared build environment keeps engine module intermediates there. Directories only are chowned,
+      # so no engine files are copied into the container layer.
       - name: Chown Docker container paths
         run: |
           uid=$(id -u) # the GH action user ID
@@ -89,6 +94,7 @@ jobs:
             mkdir -p /home/ue4/UnrealEngine/Engine/Source/Epic/UnrealEngine && chown -R $uid /home/ue4/UnrealEngine/Engine/Source/Epic ;
             mkdir -p /home/ue4/UnrealEngine/Engine/Intermediate/Build/BuildCookRun && chown -R $uid /home/ue4/UnrealEngine/Engine/Intermediate/Build/BuildCookRun ;
             mkdir -p /home/ue4/UnrealEngine/Engine/Intermediate/Build/Android/a/UnrealGame/Development/BuildSettings/Gen && chown -R $uid /home/ue4/UnrealEngine/Engine/Intermediate/Build/Android/a/UnrealGame/Development/BuildSettings/Gen ;
+            mkdir -p /home/ue4/UnrealEngine/Engine/Intermediate/Build/Android && find /home/ue4/UnrealEngine/Engine/Intermediate/Build/Android -type d -exec chown $uid {} + ;
             mkdir -p /home/ue4/.config/Epic/UnrealEngine && chown -R $uid /home/ue4/.config ;
             mkdir -p /tmp/uba_shm_locks && chown -R $uid /tmp/uba_shm_locks ;
             mkdir -p /home/ue4/UnrealEngine/UnrealTrace && chown -R $uid /home/ue4/UnrealEngine/UnrealTrace ;
@@ -114,7 +120,9 @@ jobs:
         run: docker exec unreal chmod -R +x /workspace/checkout
 
       - name: Set execute permission for Python3
-        run: docker exec --user root unreal chmod +x /home/ue4/UnrealEngine/Engine/Binaries/ThirdParty/Python3/Linux/bin/python3
+        # UE 5.9 moved the bundled Python into a versioned folder (Python3/<version>/Linux),
+        # so match any layout instead of hardcoding the path.
+        run: docker exec --user root unreal find /home/ue4/UnrealEngine/Engine/Binaries/ThirdParty/Python3 -path "*/Linux/bin/python3*" -type f -exec chmod +x {} +
 
       - name: Build game
         # Development + -distribution: the release gradle variant uploads debug
