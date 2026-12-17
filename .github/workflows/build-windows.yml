@@ -13,6 +13,17 @@ jobs:
     runs-on: windows-2022
 
     steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          path: checkout
+          submodules: recursive
+
+      - name: Free up disk space
+        # The UE 5.9 image (~70 GB) does not fit on the runner's disk as it is. The build runs inside
+        # the container, so the toolchains and SDKs preinstalled on the host are not needed.
+        shell: pwsh
+        run: ./checkout/.github/scripts/clean-storage-win.ps1
+
       - name: Log in to GitHub package registry
         uses: docker/login-action@b45d80f862d83dbcd57f89517bcf500b2ab88fb2
         with:
@@ -31,11 +42,6 @@ jobs:
             --env SENTRY_PROJECT="${{ secrets.SENTRY_PROJECT }}" `
             --env SENTRY_AUTH_TOKEN="${{ secrets.SENTRY_AUTH_TOKEN }}" `
             ghcr.io/getsentry/unreal-docker:${{ env.UE_VERSION }}
-
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
-        with:
-          path: checkout
-          submodules: recursive
 
       - name: Set up Sentry SDK
         shell: pwsh
